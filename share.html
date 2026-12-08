@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lego wishlist</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1B2A4A;
+  background: #E9EBE6 radial-gradient(circle at 12px 12px, #D9DCD4 0 6px, transparent 6.5px) 0 0 / 24px 24px; line-height: 1.45; min-height: 100vh; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 36px 20px 56px; }
+h1 { font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; margin: 0 0 6px; }
+.sub { margin: 0 0 30px; color: #5B6680; font-size: 16px; min-height: 1.45em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 30px 18px; }
+.card { position: relative; background: #fff; border: 2px solid #1B2A4A; border-radius: 8px; display: flex; flex-direction: column; margin-top: 12px; }
+.card::before { content: ""; position: absolute; top: -14px; left: 14px; right: 14px; height: 12px;
+  background: radial-gradient(ellipse 14px 12px at 50% 100%, var(--c) 0 12px, transparent 12.5px) 0 0 / 44px 12px repeat-x; }
+.pic { aspect-ratio: 4/3; border-bottom: 2px solid #1B2A4A; border-top: 8px solid var(--c); border-radius: 6px 6px 0 0; display: grid; place-items: center; overflow: hidden; background: #fff; }
+.pic img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+.pic.none { background: var(--c) radial-gradient(circle at 16px 16px, rgba(255,255,255,.22) 0 9px, transparent 9.5px) 0 0 / 32px 32px; }
+.info { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.code { font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+h2 { font-size: 17px; margin: 4px 0 0; line-height: 1.25; }
+.meta { margin: 2px 0 0; color: #5B6680; font-size: 14px; }
+.notes { margin: 8px 0 0; font-size: 14px; white-space: pre-wrap; }
+.info a { margin-top: auto; padding-top: 10px; color: #0055BF; font-weight: 600; font-size: 14px; }
+.empty { background: #fff; border: 2px dashed #1B2A4A; border-radius: 8px; padding: 28px; text-align: center; }
+:focus-visible { outline: 3px solid #0055BF; outline-offset: 2px; }
+@media (max-width: 560px) { h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1 id="title">Lego wishlist</h1>
+  <p class="sub" id="sub">Loading…</p>
+  <div id="out"></div>
+</main>
+<script>
+(async () => {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const color = { high: '#C91A09', medium: '#0055BF', low: '#237841' };
+  const label = { high: 'Must have', medium: 'Would like', low: 'Someday' };
+  const rank = { high: 0, medium: 1, low: 2 };
+  try {
+    const res = await fetch('/api/list', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    const { sets, share } = await res.json();
+    document.title = share.name;
+    document.getElementById('title').textContent = share.name;
+    sets.sort((a, b) => (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1) || String(a.num).localeCompare(String(b.num), undefined, { numeric: true }));
+    document.getElementById('sub').textContent = sets.length
+      ? `${sets.length} ${sets.length === 1 ? 'set' : 'sets'} I'd love to build${share.prio ? ', most wanted first' : ''}.` : '';
+    document.getElementById('out').innerHTML = sets.length ? `<div class="grid">${sets.map(s => `
+      <article class="card" style="--c:${color[s.priority] || color.medium}">
+        <div class="pic${s.photo ? '' : ' none'}">${s.photo ? `<img src="${esc(s.photo)}" alt="${esc(s.num)} ${esc(s.name)}" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()">` : ''}</div>
+        <div class="info">
+          <div class="code">${esc(s.num)}</div>
+          <h2>${esc(s.name)}</h2>
+          <p class="meta">${[s.theme, s.priority ? label[s.priority] : '', s.pieces ? (+s.pieces).toLocaleString() + ' pieces' : ''].filter(Boolean).map(esc).join(', ')}</p>
+          ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ''}
+          ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">See this set in the shop</a>` : ''}
+        </div>
+      </article>`).join('')}</div>` : '<div class="empty">Nothing on the list right now.</div>';
+  } catch (e) {
+    document.getElementById('sub').textContent = "The wishlist couldn't load right now. Refresh the page to try again.";
+  }
+})();
+</script>
+</body>
+</html>

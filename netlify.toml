@@ -1,0 +1,31 @@
+# The pages (index.html, share.html) are published as they are.
+# netlify/functions/api.mjs becomes the server behind /api/*
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Short address for the share page
+[[redirects]]
+  from = "/share"
+  to = "/share.html"
+  status = 200
+
+# Keep the setup files out of view
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404"
+  status = 404
+  force = true
